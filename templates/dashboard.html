@@ -1,0 +1,284 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="container py-4">
+
+    <!-- Dashboard Heading -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold">Smart Parking Dashboard</h2>
+            <p class="text-muted">
+                Find and book your parking slot easily.
+            </p>
+        </div>
+
+        <span class="badge bg-success p-2">
+            <span class="spinner-grow spinner-grow-sm"></span>
+            Live System
+        </span>
+    </div>
+
+    <!-- Statistics -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-4">
+            <div class="card shadow-sm p-3">
+                <h6>Total Parking Slots</h6>
+                <h2 id="totalSlots" class="fw-bold">
+                    {{ slots|length }}
+                </h2>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm p-3">
+                <h6>Available Slots</h6>
+                <h2 id="availableCount" class="text-success fw-bold">
+                    {{ available_count }}
+                </h2>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm p-3">
+                <h6>Occupied Slots</h6>
+                <h2 id="occupiedCount" class="text-danger fw-bold">
+                    {{ occupied_count }}
+                </h2>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Parking Slots -->
+    <div class="card shadow-sm border-0 mb-4">
+
+        <div class="card-header bg-dark text-white">
+            <h5 class="mb-0">Live Parking Availability</h5>
+        </div>
+
+        <div class="card-body">
+
+            <div class="d-flex gap-3 mb-3 flex-wrap">
+                <span>
+                    <span class="badge bg-success"> </span>
+                    Available
+                </span>
+
+                <span>
+                    <span class="badge bg-danger"> </span>
+                    Occupied
+                </span>
+            </div>
+
+            <div class="row g-3" id="parkingGrid">
+
+                {% for slot in slots %}
+
+                <div class="col-6 col-md-3 col-lg-2">
+
+                    <div
+                        class="card text-center h-100 parking-slot
+                        {% if slot.is_available %}
+                            slot-available
+                        {% else %}
+                            slot-occupied
+                        {% endif %}"
+                        data-slot-card
+                        data-slot-id="{{ slot.id }}"
+                    >
+
+                        <div class="card-body">
+
+                            <div class="fs-3 mb-2">
+                                <i class="bi bi-car-front-fill"></i>
+                            </div>
+
+                            <h5 class="fw-bold">
+                                {{ slot.slot_number }}
+                            </h5>
+
+                            <span
+                                class="badge slot-status
+                                {% if slot.is_available %}
+                                    bg-success
+                                {% else %}
+                                    bg-danger
+                                {% endif %}"
+                            >
+                                {% if slot.is_available %}
+                                    Available
+                                {% else %}
+                                    Occupied
+                                {% endif %}
+                            </span>
+
+                            <form
+    method="POST"
+    action="{{ url_for('book_slot', slot_id=slot.id) }}"
+    class="mt-3"
+>
+
+    {% if slot.is_available %}
+
+        <input
+            type="text"
+            name="vehicle_number"
+            class="form-control form-control-sm mb-2"
+            placeholder="Vehicle Number"
+            maxlength="20"
+            required
+        >
+
+        <select
+            name="vehicle_type"
+            class="form-select form-select-sm mb-2"
+            required
+        >
+            <option value="">Select Vehicle Type</option>
+            <option value="Two Wheeler">Two Wheeler</option>
+            <option value="Four Wheeler">Four Wheeler</option>
+        </select>
+
+        <input
+            type="text"
+            name="vehicle_model"
+            class="form-control form-control-sm mb-2"
+            placeholder="Vehicle Model"
+            maxlength="100"
+            required
+        >
+
+        <button
+            type="submit"
+            class="btn btn-sm btn-success w-100"
+        >
+            Book Slot
+        </button>
+
+    {% else %}
+
+        <button
+            type="button"
+            class="btn btn-sm btn-secondary w-100"
+            disabled
+        >
+            Unavailable
+        </button>
+
+    {% endif %}
+
+</form>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                {% endfor %}
+
+            </div>
+
+            <p class="text-muted small mt-3 mb-0">
+                Parking availability refreshes automatically every 5 seconds.
+            </p>
+
+        </div>
+    </div>
+
+    <!-- Booking History -->
+    <div class="card shadow-sm border-0">
+
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">My Booking History</h5>
+        </div>
+
+        <div class="card-body table-responsive">
+
+            <table class="table table-hover">
+
+                <thead>
+                    <tr>
+                        <th>Booking ID</th>
+                        <th>Parking Slot</th>
+                        <th>Vehicle Number</th>
+                        <th>Vehicle Type</th>
+                        <th>Vehicle Model</th>
+                        <th>Booking Date</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                            
+                    </tr>
+                </thead>
+
+<tbody>
+
+    {% for booking in bookings %}
+
+    <tr>
+        <td>{{ booking.id }}</td>
+
+        <td>{{ booking.slot.slot_number }}</td>
+
+        <td>{{ booking.vehicle_number or '-' }}</td>
+
+        <td>{{ booking.vehicle_type or '-' }}</td>
+
+        <td>{{ booking.vehicle_model or '-' }}</td>
+
+        <td>
+            {{ booking.booking_time.strftime('%d-%m-%Y %I:%M %p') }}
+        </td>
+
+        <td>
+            {% if booking.status == 'Active' %}
+                <span class="badge bg-success">Active</span>
+            {% else %}
+                <span class="badge bg-secondary">Cancelled</span>
+            {% endif %}
+        </td>
+
+        <td>
+            <a
+    href="{{ url_for('booking_receipt', booking_id=booking.id) }}"
+    class="btn btn-sm btn-primary mb-2"
+>
+    View Receipt
+</a>
+            {% if booking.status == 'Active' %}
+                <form
+                    method="POST"
+                    action="{{ url_for('cancel_booking', booking_id=booking.id) }}"
+                    onsubmit="return confirmCancel();"
+                >
+                    <button type="submit" class="btn btn-sm btn-danger">
+                        Cancel
+                    </button>
+                </form>
+            {% else %}
+                <span class="text-muted">Completed</span>
+            {% endif %}
+        </td>
+    </tr>
+
+    {% else %}
+
+    <tr>
+        <td colspan="8" class="text-center text-muted">
+            You have no bookings yet.
+        </td>
+    </tr>
+
+    {% endfor %}
+
+  </tbody>
+            </table>
+
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}
